@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SQL Support Lab</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, companion to the API Support Lab
+   IDEA a support engineer's desk: lesson and tasks on the left, a live SQL console on a practice payments database on the right
+   PICTURE the console: query in, result grid out, schema of the four tables always visible
+   COLOUR sky-blue top band (same family as the API lab), white ground, navy ink, orange for what matters; dark console
+   TYPE Outfit titles + Inter text + JetBrains Mono code
+   LAYOUT laptop: band with title and progress, then lab left / sticky console right; phone: title, progress, lab, console */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mute:light-dark(#4d5f75,#9fb2c8);--sky:light-dark(#4fb3e8,#1d4f73);--skyink:light-dark(#0b2238,#eaf5fd);--or:#ff7a1a;--line:light-dark(#d9e3ee,#22364d);--soft:light-dark(#f2f7fc,#112338);--ok:light-dark(#0f8a4a,#4fd68d);--bad:light-dark(#c4361b,#ff8a6b);--term:#0f1c2e;--termink:#d9e6f5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(24px,3vw,30px);font-weight:600;margin-bottom:12px}
+h3{font-size:19px;font-weight:600;margin:22px 0 8px}
+p{margin:0 0 12px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:12px;border-radius:8px;margin:0 0 12px;border:1px solid var(--line)}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--sky);color:var(--skyink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
+.wrap{max-width:1240px;margin:0 auto}
+.topgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.lede{font-size:17px;max-width:60ch;margin-top:12px}
+.prog{background:color-mix(in srgb,var(--skyink) 8%,transparent);border-radius:12px;padding:16px}
+.prog b{font-family:Outfit;font-size:40px;line-height:1}
+.bar{height:10px;border-radius:6px;background:color-mix(in srgb,var(--skyink) 18%,transparent);margin:10px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--or);transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font:500 14px Inter;border:1.5px solid var(--skyink);background:transparent;color:var(--skyink);border-radius:20px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-current=true]{background:var(--skyink);color:var(--sky)}
+.chip.done::before{content:"✓ ";color:var(--or);font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start}
+.time{display:inline-block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.tasks{list-style:none;padding:0;margin:14px 0}
+.tasks li{border-left:4px solid var(--or);background:var(--soft);padding:12px 14px;border-radius:0 8px 8px 0;margin-bottom:10px}
+.tasks li.met{border-left-color:var(--ok)}
+.tasks li.met>b::before{content:"✓ ";color:var(--ok)}
+.tasks details{margin:6px 0 0}
+.tasks summary{font-size:14px;color:var(--mute)}
+.tasks pre{margin:6px 0 0;background:var(--bg)}
+summary{cursor:pointer;font-weight:600}
+.btn{font:600 15px Inter;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn:focus-visible,.chip:focus-visible,textarea:focus-visible,.cbtn:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.console{position:sticky;top:12px;background:var(--term);color:var(--termink);border-radius:14px;padding:16px}
+.console label{display:block;font-size:13px;color:#9fb6cf;margin:0 0 6px}
+.console textarea{width:100%;min-height:120px;resize:vertical;font:15px/1.5 "JetBrains Mono",monospace;background:#081322;color:var(--termink);border:1px solid #2b4360;border-radius:8px;padding:10px}
+.cbtn{font:700 15px Inter;border:0;border-radius:8px;padding:0 18px;min-height:44px;cursor:pointer;background:var(--or);color:#1a0d00}
+.cbtn.alt{background:transparent;color:var(--termink);border:1px solid #2b4360;font-weight:500}
+.msg{font:600 15px "JetBrains Mono",monospace;margin:12px 0 6px}
+.msg.ok{color:#4fd68d}.msg.err{color:#ff8a6b}
+.explain{font-size:14px;color:#cfe0f1;background:#13283f;border-radius:8px;padding:10px;margin-bottom:8px}
+.grid{overflow:auto;max-height:320px;border:1px solid #2b4360;border-radius:8px}
+.grid table{border-collapse:collapse;width:100%;font:13px "JetBrains Mono",monospace}
+.grid th,.grid td{padding:6px 8px;border-bottom:1px solid #1f3550;text-align:left;white-space:nowrap}
+.grid th{position:sticky;top:0;background:#13283f;color:#9fb6cf}
+.grid td.n{color:#7d93ab;font-style:italic}
+.schema{margin-top:12px;font-size:13px;color:#9fb6cf}
+.schema div{margin:3px 0}.schema b{color:var(--termink)}
+.ticket{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.ticket .from{font-size:14px;color:var(--mute)}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.q{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.q button{display:block;width:100%;text-align:left;font:15px Inter;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:6px;cursor:pointer;min-height:44px}
+.q button.right{border-color:var(--ok);color:var(--ok);font-weight:600}
+.q button.wrong{border-color:var(--bad);color:var(--bad)}
+.q .why{font-size:14px;color:var(--mute);margin-top:8px}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.topgrid,.main{grid-template-columns:minmax(0,1fr)}.console{position:static}}
+@media(max-width:600px){table.t{font-size:13px}table.t th,table.t td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+ <div class="topgrid">
+  <div>
+   <h1>SQL Support Lab</h1>
+   <p class="lede">The other half of the gap. Phorest's L3 Application Support Engineer (Payments) role asks for SQL query-writing with MySQL or Oracle, and PostHog's TSE role asks for SQL next to APIs. In about 2 hours you'll query a practice salon-payments database that runs inside this page, and solve two payment tickets with it.</p>
+  </div>
+  <div class="prog" aria-live="polite"><b id="pct">0/8</b> labs done<div class="bar"><i id="pbar"></i></div><span id="ptime">About 120 minutes left</span></div>
+ </div>
+ <nav class="chips" id="chips" aria-label="Labs"></nav>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<div id="labs">
+
+<section class="lab" data-min="10" data-name="0 · The job">
+ <span class="time">10 min · read</span>
+ <h2>Why support engineers write SQL</h2>
+ <p>Every app keeps its data in a <b>database</b>: tables, like Excel sheets, with rows and columns. <b>SQL</b> is the language you use to ask that database questions.</p>
+ <p>In support, the customer says "something's wrong". The app's screens only show part of the story. The database shows <b>exactly what happened</b>: every payment, every status, every timestamp. So you:</p>
+ <ul>
+  <li><b>Look up</b> the customer's records (their payments, bookings, account).</li>
+  <li><b>Prove</b> what happened ("you were charged twice, at 16:41:07 and 16:41:09").</li>
+  <li><b>Find the pattern</b>: is it one customer, or 300? That decides whether it's a ticket or an incident.</li>
+  <li><b>Hand engineers the query</b>, so they can see the bug in one click.</li>
+ </ul>
+ <h3>You already do the thinking</h3>
+ <p>At VMware you'd grep a log for one error, then count how often it happened and when it started. SQL is the same thing, but on tidy tables instead of text. <code>WHERE</code> is your grep, <code>COUNT</code> and <code>GROUP BY</code> are your "how many and since when". You've also already worked with vPostgres in vCenter, which is SQL underneath.</p>
+ <h3>The practice database (Chairbook, made up)</h3>
+ <p>Salon-booking software with four tables. They link through IDs, like a chain:</p>
+ <pre>salons ──< clients
+salons ──< appointments >── clients
+appointments ──< payments</pre>
+ <p>One salon has many appointments. One appointment can have several payments (a failed try, then a success, or a refund). The schema is always in the console on the right.</p>
+ <h3>One golden rule</h3>
+ <p>On a real job you'll almost always have <b>read-only</b> access, often to a copy of the live database. You read and prove. You don't change customer data unless a process says so. Lab 7 shows why.</p>
+ <div class="row"><button class="btn" data-done="0">I've read it, mark done</button></div>
+</section>
+
+<section class="lab" data-min="10" data-name="1 · SELECT" hidden>
+ <span class="time">10 min · console</span>
+ <h2>SELECT: show me the data</h2>
+ <pre>SELECT columns FROM table;</pre>
+ <ul><li><code>*</code> means "all columns".</li><li><code>LIMIT 5</code> stops after 5 rows. Always use it on big tables at work, so you don't pull a million rows.</li><li>Capitals don't matter; they just make SQL easier to read.</li></ul>
+ <p>Type in the console, then press <b>Run</b> (or Ctrl+Enter). The task ticks itself when your result is right.</p>
+ <ol class="tasks" data-lab="1"></ol>
+</section>
+
+<section class="lab" data-min="15" data-name="2 · WHERE" hidden>
+ <span class="time">15 min · console</span>
+ <h2>WHERE: only the rows I want</h2>
+ <pre>SELECT * FROM payments WHERE status = 'failed';</pre>
+ <ul>
+  <li>Text goes in <b>single quotes</b>: <code>'failed'</code>. Numbers don't: <code>amount_eur &gt; 50</code>.</li>
+  <li>Join conditions with <code>AND</code> (both true) or <code>OR</code> (either).</li>
+  <li><code>LIKE '2026-11%'</code> means "starts with 2026-11". <code>%</code> is "anything".</li>
+  <li>Empty values are <code>NULL</code>. Test with <code>IS NULL</code>, never <code>= NULL</code>.</li>
+ </ul>
+ <ol class="tasks" data-lab="2"></ol>
+</section>
+
+<section class="lab" data-min="20" data-name="3 · Count & sort" hidden>
+ <span class="time">20 min · console</span>
+ <h2>Sort, count, add up</h2>
+ <ul>
+  <li><code>ORDER BY starts_at DESC</code>: newest first. <code>ASC</code> is oldest first.</li>
+  <li><code>COUNT(*)</code> counts rows. <code>SUM(amount_eur)</code> adds up. Also <code>AVG</code>, <code>MIN</code>, <code>MAX</code>.</li>
+  <li><code>GROUP BY status</code>: one result row per status. Like a pivot table in Excel.</li>
+  <li><code>HAVING</code> filters <b>after</b> grouping: <code>HAVING COUNT(*) &gt; 1</code>.</li>
+ </ul>
+ <pre>SELECT status, COUNT(*) AS how_many
+FROM payments
+GROUP BY status;</pre>
+ <p><code>AS how_many</code> just renames the column.</p>
+ <ol class="tasks" data-lab="3"></ol>
+</section>
+
+<section class="lab" data-min="20" data-name="4 · JOIN" hidden>
+ <span class="time">20 min · console</span>
+ <h2>JOIN: connect the tables</h2>
+ <p>A payment row only says <code>appointment_id = 7</code>. To know <b>who</b> and <b>which salon</b>, you follow the IDs into the other tables. That's a JOIN.</p>
+ <pre>SELECT c.name, a.service
+FROM appointments a
+JOIN clients c ON c.id = a.client_id;</pre>
+ <ul>
+  <li><code>appointments a</code> gives the table a short nickname, <code>a</code>.</li>
+  <li><code>ON c.id = a.client_id</code> says how they match: the client's id equals the appointment's client_id.</li>
+  <li>You can chain: payments → appointments → salons.</li>
+ </ul>
+ <p>This is the skill interviewers test most. Take your time here.</p>
+ <ol class="tasks" data-lab="4"></ol>
+</section>
+
+<section class="lab" data-min="20" data-name="5 · Ticket: charged twice" hidden>
+ <span class="time">20 min · console + writing</span>
+ <h2>Ticket: "I was charged twice"</h2>
+ <div class="ticket"><div class="from">From: Glow Dublin salon (sample) · Priority: High</div>
+ <p>"Our client <b>Aoife Byrne</b> says her card was charged twice for her colour on 12 November. She's very upset. Can you check?"</p></div>
+ <ol class="tasks" data-lab="5"></ol>
+ <details><summary>Model reply to the salon</summary>
+<pre style="white-space:pre-wrap">Hi Glow Dublin team,
+
+I've checked Aoife Byrne's colour & cut on 12 Nov. She's right: there are two successful card payments of €120, two seconds apart (16:41:07 and 16:41:09, refs pi_3K8a and pi_3K8b). The second one is a duplicate.
+
+I've asked our payments team to refund pi_3K8b. She should see it in 5–10 working days, depending on her bank.
+
+I also checked all other salons: this is the only duplicate in November. The failed-then-successful pair on 14 Nov at Bloom Beauty is a normal retry, not a double charge.
+
+Sorry for the trouble.
+Dany</pre></details>
+ <p><b>The escalation note for engineering</b> would include your duplicate-finder query. Two charges two seconds apart usually means the "Pay" button was pressed twice and the app didn't block the second press. That's a bug for them to fix, not just a refund.</p>
+</section>
+
+<section class="lab" data-min="15" data-name="6 · Ticket: report wrong" hidden>
+ <span class="time">15 min · console + writing</span>
+ <h2>Ticket: "Your report is wrong"</h2>
+ <div class="ticket"><div class="from">From: Fade Studio, Galway (sample) · Priority: Normal</div>
+ <p>"Your dashboard says we took <b>€205</b> in November. Our bank only got <b>€100</b>. Where's the rest of our money?"</p>
+ <p>An engineer tells you the dashboard runs this query:</p>
+<pre>SELECT SUM(p.amount_eur) AS total_eur
+FROM payments p
+JOIN appointments a ON a.id = p.appointment_id
+WHERE a.salon_id = 3
+  AND p.created_at LIKE '2026-11%'</pre></div>
+ <ol class="tasks" data-lab="6"></ol>
+ <details><summary>What you found, and what to say</summary>
+ <p>The dashboard adds up <b>every</b> payment row: €90 that was refunded and €15 that failed are counted as money taken. Only succeeded payments (€100) reached the bank. So no money is missing; the <b>report</b> is wrong.</p>
+ <p>To the salon: "No money is missing. The €205 wrongly includes a €90 refund and a €15 failed payment. Your real November takings are €100, matching your bank." To engineering: a bug report with both queries side by side, and the line <code>AND p.status = 'succeeded'</code> as the likely fix. Then check whether every salon's report has the same problem.</p></details>
+</section>
+
+<section class="lab" data-min="10" data-name="7 · Safety + laptop" hidden>
+ <span class="time">10 min · console + your laptop</span>
+ <h2>Changing data safely, then SQL on your laptop</h2>
+ <p><code>UPDATE</code> changes rows. Without a <code>WHERE</code> it changes <b>every row</b>. This is how people break production on a Friday.</p>
+ <p>The safe habit: write the <code>SELECT</code> first, check it returns exactly the rows you mean, then swap it for the <code>UPDATE</code> with the <b>same WHERE</b>.</p>
+ <ol class="tasks" data-lab="7"></ol>
+ <p>Want to see the danger? Run <code>UPDATE payments SET status = 'refunded'</code> with no WHERE, then count the refunded rows. Then press <b>Reset database</b>. On a real server there may be no reset button.</p>
+ <p>In real life a refund goes through the payment provider, not an UPDATE. This is practice for the habit.</p>
+ <h3>On your laptop (Python is already on it)</h3>
+ <p>Save this as <code>lab.py</code> and run <code>python lab.py</code> in PowerShell. Python comes with SQLite built in, so nothing to install.</p>
+<pre>import sqlite3
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE payments (id INTEGER, amount_eur REAL, status TEXT)")
+con.executemany("INSERT INTO payments VALUES (?, ?, ?)",
+    [(1, 45, "succeeded"), (2, 45, "succeeded"), (3, 30, "refunded")])
+for row in con.execute(
+        "SELECT status, SUM(amount_eur) FROM payments GROUP BY status ORDER BY status"):
+    print(row)</pre>
+ <p>Expected:</p>
+<pre>('refunded', 30.0)
+('succeeded', 90.0)</pre>
+ <p>For a point-and-click view, <b>DB Browser for SQLite</b> (free, sqlitebrowser.org) opens .db files like Excel opens sheets.</p>
+ <div class="row"><button class="btn" data-done="7">Done, mark complete</button></div>
+</section>
+</div>
+
+<aside class="console" aria-label="SQL console">
+ <label for="sql">SQL (Ctrl+Enter to run)</label>
+ <textarea id="sql" spellcheck="false">SELECT * FROM salons;</textarea>
+ <div class="row"><button class="cbtn" id="run">Run</button><button class="cbtn alt" id="reset">Reset database</button></div>
+ <div class="msg" id="msg">Loading the practice database…</div>
+ <div class="explain" id="ex">Results and plain-English notes appear here.</div>
+ <div class="grid" id="grid"></div>
+ <div class="schema" id="schema"></div>
+</aside>
+</div></main>
+
+<section class="band" style="background:var(--soft)"><div class="wrap cols">
+ <div>
+  <h2>The order SQL is written in</h2>
+<pre>SELECT   columns
+FROM     table
+JOIN     other ON link
+WHERE    row filter
+GROUP BY grouping
+HAVING   group filter
+ORDER BY sort
+LIMIT    how many</pre>
+  <p>You can skip any line except SELECT and FROM, but the ones you use must stay in this order.</p>
+  <h3>Same idea, different databases</h3>
+  <div class="scroll"><table class="t">
+   <tr><th>Database</th><th>First 5 rows</th></tr>
+   <tr><td>MySQL, PostgreSQL, SQLite</td><td><code>LIMIT 5</code></td></tr>
+   <tr><td>Oracle (12c and later)</td><td><code>FETCH FIRST 5 ROWS ONLY</code></td></tr>
+   <tr><td>SQL Server</td><td><code>SELECT TOP 5 …</code></td></tr>
+  </table></div>
+  <p style="margin-top:12px">Everything else in this lab works the same in all of them.</p>
+ </div>
+ <div><h2>Quick check</h2><div id="quiz"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div>
+  <h2>What to say in the interview</h2>
+  <p>Honest line for the gap: "My SQL so far is reading vPostgres data in vCenter troubleshooting, plus practice labs on joins and aggregates. The investigation method is the one I used on 1,020 VMware cases: filter, count, find when it started, then prove it."</p>
+  <p>If they give you a scenario, talk through: which tables, how they join, what you filter on, what you count. Saying the JOIN out loud matters more than perfect syntax.</p>
+ </div>
+ <div>
+  <h2>After these 2 hours</h2>
+  <ul>
+   <li>Do the free SQL exercises at sqlbolt.com, about 2 more hours, same level.</li>
+   <li>Add a line to your CVs only after you've done both labs and can write a two-table JOIN without looking.</li>
+  </ul>
+ </div>
+</div></section>
+<footer class="band foot"><div class="wrap">Chairbook, its salons, clients and payments are invented for practice. The database runs inside this page (AlaSQL); Reset puts it back as it started.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/alasql@4.6.5/dist/alasql.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const DATA={
+ salons:{cols:'id INT, name STRING, city STRING, tier STRING',rows:[[1,'Glow Dublin','Dublin','pro'],[2,'Cut Above','Cork','basic'],[3,'Fade Studio','Galway','pro'],[4,'Bloom Beauty','Limerick','basic']]},
+ clients:{cols:'id INT, salon_id INT, name STRING, email STRING, created_at STRING',rows:[[1,1,'Niamh Kelly','niamh.k@mail.ie','2025-03-02'],[2,1,'Sean Murphy','sean.m@mail.ie','2025-06-11'],[3,2,'Grace Walsh',null,'2025-07-19'],[4,2,'Tomas Ryan','tomas.r@mail.ie','2025-09-01'],[5,1,'Aoife Byrne','aoife.b@mail.ie','2025-10-23'],[6,3,'Jack Doyle','jack.d@mail.ie','2026-01-14'],[7,3,'Chloe Nolan',null,'2026-02-08'],[8,4,'Liam Brennan','liam.b@mail.ie','2026-04-30'],[9,3,'Emma Fitz','emma.f@mail.ie','2026-05-17'],[10,4,'Ciara Dunne','ciara.d@mail.ie','2026-08-03']]},
+ appointments:{cols:'id INT, salon_id INT, client_id INT, service STRING, starts_at STRING, status STRING, price_eur NUMBER',rows:[[1,1,1,'Cut & blow-dry','2026-11-02 10:00','completed',45],[2,1,2,'Beard trim','2026-11-02 11:30','completed',20],[3,2,3,'Colour','2026-11-03 14:00','completed',85],[4,2,4,'Cut','2026-11-04 09:30','no_show',30],[5,3,6,'Skin fade','2026-11-05 16:00','completed',25],[6,3,7,'Colour','2026-11-06 12:00','cancelled',90],[7,1,5,'Colour & cut','2026-11-12 15:00','completed',120],[8,3,9,'Cut & blow-dry','2026-11-13 10:30','completed',50],[9,4,8,'Gel nails','2026-11-14 13:00','completed',35],[10,3,6,'Skin fade','2026-11-19 17:00','completed',25],[11,4,10,'Facial','2026-11-20 11:00','completed',60],[12,1,1,'Cut & blow-dry','2026-12-02 10:00','completed',45],[13,3,7,'Colour','2026-12-03 12:00','completed',90],[14,2,3,'Cut','2026-12-10 14:00','booked',30]]},
+ payments:{cols:'id INT, appointment_id INT, amount_eur NUMBER, status STRING, method STRING, created_at STRING, provider_ref STRING',rows:[[1,1,45,'succeeded','card','2026-11-02 10:52','pi_7Hq2'],[2,2,20,'succeeded','cash','2026-11-02 11:55',null],[3,3,85,'succeeded','card','2026-11-03 15:40','pi_9Kd1'],[4,5,25,'succeeded','card','2026-11-05 16:35','pi_2Lm8'],[5,6,90,'refunded','card','2026-11-04 09:00','pi_5Tr3'],[6,7,120,'succeeded','card','2026-11-12 16:41:07','pi_3K8a'],[7,7,120,'succeeded','card','2026-11-12 16:41:09','pi_3K8b'],[8,8,50,'succeeded','card','2026-11-13 11:20','pi_6Wn4'],[9,9,35,'failed','card','2026-11-14 13:50','pi_1Fz0'],[10,9,35,'succeeded','card','2026-11-14 13:52','pi_1Fz1'],[11,10,25,'succeeded','cash','2026-11-19 17:30',null],[12,11,60,'succeeded','card','2026-11-20 12:05','pi_8Qa7'],[13,12,45,'succeeded','card','2026-12-02 10:50','pi_4Ue6'],[14,13,90,'succeeded','card','2026-12-03 13:30','pi_0Rc2'],[15,8,15,'failed','card','2026-11-13 11:18','pi_6Wn3']]}};
+// [lab, task text, reference SQL, ordered?]
+const T=[
+ [1,'Show every column of every salon.','SELECT * FROM salons'],
+ [1,'Show only the <code>name</code> and <code>city</code> of each salon.','SELECT name, city FROM salons'],
+ [1,'Show the first 5 rows of <code>payments</code>.','SELECT * FROM payments LIMIT 5',1],
+ [2,'All <b>failed</b> payments (all columns).',"SELECT * FROM payments WHERE status = 'failed'"],
+ [2,'Clients with <b>no email</b> (all columns).','SELECT * FROM clients WHERE email IS NULL'],
+ [2,'<b>Card</b> payments of <b>more than €50</b> (all columns).',"SELECT * FROM payments WHERE amount_eur > 50 AND method = 'card'"],
+ [2,'Payments made in <b>December 2026</b> (all columns). Use LIKE on <code>created_at</code>.',"SELECT * FROM payments WHERE created_at LIKE '2026-12%'"],
+ [3,'All appointments, <b>newest first</b> by <code>starts_at</code> (all columns).','SELECT * FROM appointments ORDER BY starts_at DESC',1],
+ [3,'How many payments per <code>status</code>? (status, count)','SELECT status, COUNT(*) FROM payments GROUP BY status'],
+ [3,'Total € of <b>succeeded</b> payments. (one number)',"SELECT SUM(amount_eur) FROM payments WHERE status = 'succeeded'"],
+ [3,'Average appointment <code>price_eur</code> per <code>service</code>. (service, average)','SELECT service, AVG(price_eur) FROM appointments GROUP BY service'],
+ [4,'Each appointment with the client\'s name. Columns: appointment id, client name, service.','SELECT a.id, c.name, a.service FROM appointments a JOIN clients c ON c.id = a.client_id'],
+ [4,'Each payment with its salon name. Columns: salon name, amount_eur, payment status.','SELECT s.name, p.amount_eur, p.status FROM payments p JOIN appointments a ON a.id = p.appointment_id JOIN salons s ON s.id = a.salon_id'],
+ [4,'Succeeded money per salon. Columns: salon name, total.',"SELECT s.name, SUM(p.amount_eur) FROM payments p JOIN appointments a ON a.id = p.appointment_id JOIN salons s ON s.id = a.salon_id WHERE p.status = 'succeeded' GROUP BY s.name"],
+ [5,'Find Aoife Byrne\'s client row (all columns).',"SELECT * FROM clients WHERE name = 'Aoife Byrne'"],
+ [5,'Show all of her payments (all payment columns). Hint: <code>SELECT p.*</code> and join through appointments, filter on her client id.','SELECT p.* FROM payments p JOIN appointments a ON a.id = p.appointment_id WHERE a.client_id = 5'],
+ [5,'Is it only her? Find every appointment with <b>more than one succeeded</b> payment. Columns: appointment_id, count.',"SELECT appointment_id, COUNT(*) FROM payments WHERE status = 'succeeded' GROUP BY appointment_id HAVING COUNT(*) > 1"],
+ [6,'Run the dashboard query from the ticket. Do you get 205?',"SELECT SUM(p.amount_eur) AS total_eur FROM payments p JOIN appointments a ON a.id = p.appointment_id WHERE a.salon_id = 3 AND p.created_at LIKE '2026-11%'"],
+ [6,'Split it by payment status. Columns: status, total.',"SELECT p.status, SUM(p.amount_eur) FROM payments p JOIN appointments a ON a.id = p.appointment_id WHERE a.salon_id = 3 AND p.created_at LIKE '2026-11%' GROUP BY p.status"],
+ [6,'Write the corrected query: only succeeded money. (one number: 100)',"SELECT SUM(p.amount_eur) FROM payments p JOIN appointments a ON a.id = p.appointment_id WHERE a.salon_id = 3 AND p.created_at LIKE '2026-11%' AND p.status = 'succeeded'"],
+ [7,'First SELECT the duplicate payment with <code>provider_ref = \'pi_3K8b\'</code> and check it\'s exactly one row.',"SELECT * FROM payments WHERE provider_ref = 'pi_3K8b'"],
+ [7,'Now mark only that one as refunded with an UPDATE using the same WHERE.',null]];
+let db,ref=[],done=new Set(),met=new Set(),cur=0;
+try{JSON.parse(localStorage.getItem('sqllab')||'{"d":[],"m":[]}').d.forEach(x=>done.add(x))}catch(e){}
+try{JSON.parse(localStorage.getItem('sqllab')||'{"d":[],"m":[]}').m.forEach(x=>met.add(x))}catch(e){}
+function build(){const d=new alasql.Database();for(const t in DATA){d.exec('CREATE TABLE '+t+' ('+DATA[t].cols+')');d.exec('INSERT INTO '+t+' VALUES '+DATA[t].rows.map(r=>'('+r.map(v=>v===null?'NULL':typeof v==='number'?v:"'"+String(v).replace(/'/g,"''")+"'").join(',')+')').join(','))}return d}
+const norm=v=>v===null||v===undefined?'NULL':typeof v==='number'?String(Math.round(v*100)/100):String(v);
+const key=(rows,ord)=>{if(!Array.isArray(rows))return null;const k=rows.map(r=>Object.values(r).map(norm).join('|'));return JSON.stringify(ord?k:k.sort())};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){try{localStorage.setItem('sqllab',JSON.stringify({d:[...done],m:[...met]}))}catch(e){}}
+const labs=[...document.querySelectorAll('.lab')];
+function tasksHtml(){document.querySelectorAll('.tasks').forEach(ol=>{const n=+ol.dataset.lab;ol.innerHTML=T.map((t,i)=>t[0]!==n?'':`<li data-task="${i}" class="${met.has(i)?'met':''}"><b>Task ${T.slice(0,i+1).filter(x=>x[0]===n).length}.</b> ${t[1]}<details><summary>Show answer</summary><pre>${esc(t[2]||"UPDATE payments SET status = 'refunded'\nWHERE provider_ref = 'pi_3K8b'")}</pre></details></li>`).join('')})}
+function labDone(n){const ts=T.map((t,i)=>[t,i]).filter(([t])=>t[0]===n);return ts.length&&ts.every(([,i])=>met.has(i))}
+function render(){
+ for(let n=1;n<=7;n++)if(n!==7&&labDone(n))done.add(n);
+ if(labDone(7)&&done.has(7)){}
+ $('#chips').innerHTML=labs.map((l,i)=>`<button class="chip${done.has(i)?' done':''}" data-go="${i}" aria-current="${i===cur}">${l.dataset.name} · ${l.dataset.min}m</button>`).join('');
+ labs.forEach((l,i)=>l.hidden=i!==cur);
+ document.querySelectorAll('[data-task]').forEach(li=>li.classList.toggle('met',met.has(+li.dataset.task)));
+ const left=labs.reduce((s,l,i)=>s+(done.has(i)?0:+l.dataset.min),0);
+ $('#pct').textContent=done.size+'/8';$('#pbar').style.width=(done.size/8*100)+'%';
+ $('#ptime').textContent=left?'About '+left+' minutes left':'All labs done. Well played.';save()}
+function grid(rows){const g=$('#grid');if(!rows.length){g.innerHTML='';return}
+ const cols=Object.keys(rows[0]);g.innerHTML='<table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(0,200).map(r=>'<tr>'+cols.map(c=>r[c]===null||r[c]===undefined?'<td class="n">NULL</td>':'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function hint(m){const w=m.match(/got '([A-Z_]+)'/);if(w&&!/LITERAL|EOF/.test(w[1]))return'"'+w[1].toLowerCase()+'" is a reserved word in this practice engine. Pick another name, e.g. '+w[1].toLowerCase()+'_eur.';if(/does not exist/i.test(m))return'That table or column name does not exist. Check the spelling against the schema below.';
+ if(/parse error/i.test(m))return'SQL could not read your query. Check commas between columns, closing quotes around text, and the order SELECT, FROM, WHERE, GROUP BY, ORDER BY.';
+ return'Read the error from the start; it usually names the word it tripped on.'}
+function run(){const sql=$('#sql').value.trim().replace(/;\s*$/,'');if(!sql)return;const msg=$('#msg'),ex=$('#ex');
+ let r;try{r=db.exec(sql)}catch(e){msg.className='msg err';msg.textContent='Error';ex.textContent=e.message.split('\n')[0]+' — '+hint(e.message);grid([]);return}
+ if(Array.isArray(r)){msg.className='msg ok';msg.textContent=r.length+' row'+(r.length===1?'':'s');grid(r);
+  const ks=key(r,0),ko=key(r,1);let hit=null;
+  T.forEach((t,i)=>{if(!t[2])return;if((t[3]?ko===ref[i]:ks===ref[i])&&!met.has(i)){met.add(i);hit=i}});
+  ex.textContent=hit!==null?'✓ That answers Lab '+T[hit][0]+': '+T[hit][1].replace(/<[^>]+>/g,''):r.length?'Rows are shown below. Column names may differ from the task; the values are what count.':'No rows matched. Check the WHERE: spelling, quotes, and that the value really exists.'}
+ else{msg.className='msg ok';msg.textContent=r+' row'+(r===1?'':'s')+' changed';grid([]);
+  const ref7=db.exec("SELECT COUNT(*) AS c FROM payments WHERE status = 'refunded'")[0].c,dup=db.exec("SELECT status FROM payments WHERE provider_ref = 'pi_3K8b'")[0];
+  if(dup&&dup.status==='refunded'&&ref7===2){met.add(21);ex.textContent='✓ Exactly one row changed: the duplicate is now refunded. That is the safe way.'}
+  else if(ref7>2)ex.textContent='⚠ '+ref7+' payments are now refunded. Your UPDATE hit more rows than you meant. Press Reset database and try again with a tighter WHERE.';
+  else ex.textContent='Done. Run a SELECT to check what changed.'}
+ render()}
+function schema(){$('#schema').innerHTML='<div style="margin-bottom:6px">Tables</div>'+Object.keys(DATA).map(t=>'<div><b>'+t+'</b>: '+DATA[t].cols.replace(/ (INT|STRING|NUMBER)/g,'')+'</div>').join('')}
+function start(){if(!window.alasql){$('#msg').className='msg err';$('#msg').textContent='The SQL engine did not load.';$('#ex').textContent='Reload the page. If it keeps failing, your network may block cdn.jsdelivr.net.';return}
+ db=build();const r0=build();ref=T.map(t=>t[2]?key(r0.exec(t[2]),t[3]):null);
+ $('#msg').className='msg ok';$('#msg').textContent='Database ready: 4 tables.';schema()}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){cur=+t.dataset.go;render();if(innerWidth<900)labs[cur].scrollIntoView({block:'start'})}
+ if(t.dataset.done){done.add(+t.dataset.done);if(cur<7)cur++;render()}});
+$('#run').onclick=run;
+$('#reset').onclick=()=>{if(!window.alasql)return;db=build();$('#msg').className='msg ok';$('#msg').textContent='Database reset to how it started.';$('#ex').textContent='All changes are gone.';grid([])};
+$('#sql').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}});
+const QZ=[
+ ['A salon asks for one client\'s payments. You start with…',['UPDATE payments …','SELECT … WHERE client matches','DELETE the duplicates'],1,'Read first. Support proves what happened before anything changes.'],
+ ['How do you find clients with no email?',['WHERE email = NULL',"WHERE email = ''",'WHERE email IS NULL'],2,'NULL is "no value", not a value. Only IS NULL finds it.'],
+ ['"Charged twice" — which query spots it across all salons?',['GROUP BY appointment_id HAVING COUNT(*) > 1, succeeded only','ORDER BY amount_eur','SELECT * LIMIT 5'],0,'Group the payments per appointment and keep groups with more than one success.'],
+ ['Why filter on status = \'succeeded\' when finding double charges?',['It is faster','A failed try then a success is a normal retry, not a double charge','Refunds are double charges'],1,'Bloom Beauty\'s 14 Nov pair is exactly that trap.'],
+ ['WHERE vs HAVING?',['Same thing','WHERE filters rows, HAVING filters groups after GROUP BY','HAVING is Oracle only'],1,'WHERE runs before grouping; HAVING after.'],
+ ['What makes an UPDATE dangerous?',['Capital letters','Forgetting the WHERE','Using LIMIT'],1,'No WHERE means every row changes. Write the SELECT first with the same WHERE.']];
+$('#quiz').innerHTML=QZ.map((x,i)=>`<div class="q" data-q="${i}"><b>${i+1}. ${esc(x[0])}</b>${x[1].map((o,j)=>`<button data-a="${j}">${esc(o)}</button>`).join('')}<div class="why" hidden>${esc(x[3])}</div></div>`).join('');
+$('#quiz').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const q=b.closest('.q'),x=QZ[+q.dataset.q];
+ q.querySelectorAll('[data-a]').forEach(o=>{o.classList.remove('right','wrong');if(+o.dataset.a===x[2])o.classList.add('right')});
+ if(+b.dataset.a!==x[2])b.classList.add('wrong');q.querySelector('.why').hidden=false});
+tasksHtml();render();start();
+}
+</script>
+</body>
+</html>

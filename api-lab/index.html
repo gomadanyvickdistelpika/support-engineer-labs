@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>API Support Lab</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, for a job candidate
+   IDEA a support engineer's desk: the lesson on the left, a live API console on the right, like Postman beside a ticket
+   PICTURE the console itself: request in, coloured status code and JSON out, plus the same call as curl and PowerShell
+   COLOUR sky-blue top band, white ground, navy ink, orange for the thing that matters; dark terminal panel
+   TYPE Outfit titles + Inter text + JetBrains Mono code
+   LAYOUT laptop: band with title and progress, then lab text left / sticky console right; phone: title, progress, lab, console */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mute:light-dark(#4d5f75,#9fb2c8);--sky:light-dark(#4fb3e8,#1d4f73);--skyink:light-dark(#0b2238,#eaf5fd);--or:#ff7a1a;--line:light-dark(#d9e3ee,#22364d);--soft:light-dark(#f2f7fc,#112338);--ok:light-dark(#0f8a4a,#4fd68d);--bad:light-dark(#c4361b,#ff8a6b);--term:#0f1c2e;--termink:#d9e6f5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(24px,3vw,30px);font-weight:600;margin-bottom:12px}
+h3{font-size:19px;font-weight:600;margin:22px 0 8px}
+p{margin:0 0 12px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:12px;border-radius:8px;margin:0 0 12px;border:1px solid var(--line)}
+a{color:inherit}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--sky);color:var(--skyink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px)}
+.wrap{max-width:1240px;margin:0 auto}
+.topgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.lede{font-size:17px;max-width:60ch;margin-top:12px}
+.prog{background:color-mix(in srgb,var(--skyink) 8%,transparent);border-radius:12px;padding:16px}
+.prog b{font-family:Outfit;font-size:40px;line-height:1}
+.bar{height:10px;border-radius:6px;background:color-mix(in srgb,var(--skyink) 18%,transparent);margin:10px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--or);transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font:500 14px Inter;border:1.5px solid var(--skyink);background:transparent;color:var(--skyink);border-radius:20px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-current=true]{background:var(--skyink);color:var(--sky)}
+.chip.done::before{content:"✓ ";color:var(--or);font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start}
+.lab[hidden]{display:none}
+.time{display:inline-block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.task{border-left:4px solid var(--or);background:var(--soft);padding:12px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.task ol,.task ul{margin:6px 0 0;padding-left:20px}
+.goal{font-weight:600;margin-top:10px}
+.goal.met{color:var(--ok)}
+.btn{font:600 15px Inter;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.console{position:sticky;top:12px;background:var(--term);color:var(--termink);border-radius:14px;padding:16px;box-shadow:0 1px 0 #0003}
+.console label{display:block;font-size:13px;color:#9fb6cf;margin:10px 0 4px}
+.reqline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.console select,.console input,.console textarea{font:15px "JetBrains Mono",monospace;background:#081322;color:var(--termink);border:1px solid #2b4360;border-radius:8px;padding:10px}
+.console textarea{width:100%;resize:vertical;min-height:62px}
+.send{background:var(--or);color:#1a0d00;border:0;border-radius:8px;font:700 15px Inter;padding:0 18px;min-height:44px;cursor:pointer}
+.res{margin-top:14px;border-top:1px solid #2b4360;padding-top:12px}
+.status{font:700 22px "JetBrains Mono",monospace}
+.s2{color:#4fd68d}.s4{color:#ffb15c}.s5{color:#ff6b6b}
+.res pre{background:#081322;border-color:#2b4360;color:var(--termink);max-height:300px;font-size:13px}
+.hdrs{font-size:13px;color:#9fb6cf;margin:6px 0}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{font:500 13px Inter;background:transparent;color:#9fb6cf;border:1px solid #2b4360;border-radius:6px;padding:6px 10px;cursor:pointer;min-height:34px}
+.tabs button[aria-selected=true]{color:var(--term);background:var(--termink)}
+.explain{font-size:14px;color:#cfe0f1;background:#13283f;border-radius:8px;padding:10px;margin-top:8px}
+.ticket{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.ticket .from{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.q{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.q button{display:block;width:100%;text-align:left;font:15px Inter;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:6px;cursor:pointer;min-height:44px}
+.q button.right{border-color:var(--ok);color:var(--ok);font-weight:600}
+.q button.wrong{border-color:var(--bad);color:var(--bad)}
+.q .why{font-size:14px;color:var(--mute);margin-top:8px}
+details{margin:10px 0}summary{cursor:pointer;font-weight:600}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.topgrid,.main{grid-template-columns:minmax(0,1fr)}.console{position:static}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.reqline{grid-template-columns:minmax(0,1fr) auto}.reqline select{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <div class="topgrid">
+   <div>
+    <h1>API Support Lab</h1>
+    <p class="lede">Built from the PostHog Technical Support Engineer role you applied for on 3 Dec. Their handbook says the TSE must <em>"work across code, SQL, APIs, and systems."</em> This lab covers the API part in about 2 hours, with a fake API that runs inside this page.</p>
+   </div>
+   <div class="prog" aria-live="polite">
+    <b id="pct">0/8</b> labs done
+    <div class="bar"><i id="pbar"></i></div>
+    <span id="ptime">About 120 minutes left</span>
+   </div>
+  </div>
+  <nav class="chips" id="chips" aria-label="Labs"></nav>
+ </div>
+</header>
+
+<main class="band"><div class="wrap main">
+<div id="labs">
+
+<section class="lab" data-lab="0" data-min="10" data-name="0 · The job">
+ <span class="time">10 min · read</span>
+ <h2>What the job really is</h2>
+ <p>A software company sells a product. Customers do not only click buttons in it. Their own code talks to it through an <b>API</b>, which is a set of web addresses that accept requests and send back answers.</p>
+ <p>When that code breaks, the customer opens a ticket. Your job:</p>
+ <ul>
+  <li><b>Reproduce</b> the customer's call yourself, exactly as they sent it.</li>
+  <li><b>Read the answer</b>: the status code (200, 401, 404…) and the error message.</li>
+  <li><b>Decide whose problem it is</b>: their request, their key, a limit they hit, or a real bug in our product.</li>
+  <li><b>Reply</b> with the fixed request they can copy, or <b>escalate</b> to engineers with a clean repro and the request ID.</li>
+ </ul>
+ <h3>You already do this</h3>
+ <p>At Broadcom you read a log line, found the error, reproduced it in a lab and wrote the fix in the case. API support is the same loop. The "log line" is the HTTP response. And PowerCLI was calling the vCenter API for you every time.</p>
+ <div class="scroll"><table>
+  <tr><th>VMware case</th><th>API ticket</th></tr>
+  <tr><td>Error in vpxd.log</td><td>Status code + error JSON</td></tr>
+  <tr><td>Reproduce in your lab vCenter</td><td>Send the same request in Postman or curl</td></tr>
+  <tr><td>Expired certificate / bad SSO login</td><td>401 / 403: wrong or missing API key</td></tr>
+  <tr><td>Log bundle + case number for Tier 3</td><td>Request ID + exact request for engineering</td></tr>
+ </table></div>
+ <h3>Every API call has 4 parts</h3>
+ <ul>
+  <li><b>Method</b>, the verb: <code>GET</code> read, <code>POST</code> create, <code>PUT/PATCH</code> change, <code>DELETE</code> remove.</li>
+  <li><b>URL</b>, the address: <code>https://api.tally.example/api/events?limit=5</code>. The bit after <code>?</code> is filters.</li>
+  <li><b>Headers</b>, the labels on the envelope: who you are (<code>Authorization</code>), what you send (<code>Content-Type</code>).</li>
+  <li><b>Body</b>, the letter inside: usually JSON, only for POST/PUT/PATCH.</li>
+ </ul>
+ <p>The answer comes back with a <b>status code</b>, headers and a body. That's all there is.</p>
+ <div class="row"><button class="btn" data-done="0">I've read it, mark done</button></div>
+</section>
+
+<section class="lab" data-lab="1" data-min="10" data-name="1 · First call" hidden>
+ <span class="time">10 min · console</span>
+ <h2>Your first API call</h2>
+ <p>The console on the right is a fake analytics API called <b>Tally</b>, built to behave like real ones (PostHog, Stripe, GitHub). Nothing leaves this page.</p>
+ <div class="task"><b>Do this</b><ol>
+  <li>Set the method to <code>GET</code> and the URL to <code>/api/health</code>.</li>
+  <li>Press <b>Send</b>.</li>
+  <li>Look at the green <b>200 OK</b>, the JSON body, and the <code>x-request-id</code> header.</li>
+  <li>Click the <b>curl</b> and <b>PowerShell</b> tabs. That is the same call, written for a terminal.</li>
+ </ol><div class="goal" data-goal="1">Goal: get a 200 from /api/health</div></div>
+ <p><b>Why the request ID matters:</b> it is the API's version of a case number. Engineers can find your exact request in their logs with it. Always put it in an escalation.</p>
+ <div class="row"><button class="btn alt" data-load="health">Fill the console for me</button></div>
+</section>
+
+<section class="lab" data-lab="2" data-min="15" data-name="2 · Keys" hidden>
+ <span class="time">15 min · console</span>
+ <h2>Authentication: the API key</h2>
+ <p>Most endpoints need proof of who you are. Usually that's a key in a header:</p>
+ <pre>Authorization: Bearer phc_lab_12345</pre>
+ <p>"Bearer" just means "whoever carries this key is allowed in". In this lab the project key is <code>phc_lab_12345</code>.</p>
+ <div class="task"><b>Do this</b><ol>
+  <li>Send <code>GET /api/events</code> with the Headers box <b>empty</b>. Read the <b>401</b>.</li>
+  <li>Add <code>Authorization: phc_lab_12345</code> (no "Bearer"). Read what changes.</li>
+  <li>Try a wrong key: <code>Authorization: Bearer abc</code>. You get <b>403</b>.</li>
+  <li>Now the right one: <code>Authorization: Bearer phc_lab_12345</code>. You get <b>200</b> and a list of events.</li>
+ </ol><div class="goal" data-goal="2">Goal: see a 401, then a 200 on /api/events</div></div>
+ <h3>401 vs 403, in one line</h3>
+ <ul><li><b>401</b>: "I don't know who you are." Key missing or badly written.</li><li><b>403</b>: "I know who you are, and the answer is no." Wrong key, or the key lacks permission.</li></ul>
+ <p>Real-life tip: customers often paste a <b>personal</b> key where a <b>project</b> key is needed, or the reverse. That shows up as 401/403.</p>
+ <div class="row"><button class="btn alt" data-load="noauth">Fill: no key</button><button class="btn alt" data-load="auth">Fill: correct key</button></div>
+</section>
+
+<section class="lab" data-lab="3" data-min="20" data-name="3 · Send data" hidden>
+ <span class="time">20 min · console</span>
+ <h2>Sending data with POST</h2>
+ <p>An analytics customer's website sends an <b>event</b> every time a user does something (signs up, pays, clicks). That is a <code>POST</code> with a JSON body.</p>
+ <pre>{"event": "signup", "distinct_id": "user-42", "properties": {"plan": "free"}}</pre>
+ <ul>
+  <li><code>event</code>: what happened. Required.</li>
+  <li><code>distinct_id</code>: which user did it. Required.</li>
+  <li><code>properties</code>: extra details. Optional.</li>
+ </ul>
+ <div class="task"><b>Do this</b><ol>
+  <li>Press <b>Fill: good event</b>, then Send. Expect <b>201 Created</b>.</li>
+  <li>Delete one <code>"</code> from the body and send. Read the <b>400</b>: broken JSON.</li>
+  <li>Fix it, then delete the <code>distinct_id</code> line. Read the <b>400</b>: missing field.</li>
+  <li>Remove the <code>Content-Type</code> header. Read the <b>415</b>: the server doesn't know you sent JSON.</li>
+  <li>Go back to Lab 2's GET. Your new event is at the top of the list.</li>
+ </ol><div class="goal" data-goal="3">Goal: get a 400 or 415, then a 201</div></div>
+ <p><b>What support learns here:</b> 4xx means the customer's request is wrong. The error body usually says exactly which part. Read it out to them, and send back the corrected request.</p>
+ <div class="row"><button class="btn alt" data-load="post">Fill: good event</button></div>
+</section>
+
+<section class="lab" data-lab="4" data-min="15" data-name="4 · Read data" hidden>
+ <span class="time">15 min · console</span>
+ <h2>Reading data: filters and pages</h2>
+ <p>APIs never send everything at once. You ask for one <b>page</b> at a time, using query parameters after the <code>?</code>:</p>
+ <ul>
+  <li><code>limit=5</code>: how many per page.</li>
+  <li><code>offset=5</code>: skip the first 5 (page 2).</li>
+  <li><code>event=signup</code>: only that kind of event.</li>
+ </ul>
+ <div class="task"><b>Do this</b><ol>
+  <li>Send <code>GET /api/events?limit=5</code> with your key. Note <code>count</code> and <code>next</code> in the answer.</li>
+  <li>Copy the <code>next</code> URL into the URL box and send. That's page 2.</li>
+  <li>Try <code>/api/events?event=signup&amp;limit=20</code>.</li>
+  <li>Get one event by its ID: <code>/api/events/evt_003</code>. Then a fake one: <code>/api/events/evt_999</code> gives <b>404</b>.</li>
+ </ol><div class="goal" data-goal="4">Goal: a 200 using limit plus offset or a filter</div></div>
+ <p><b>Classic ticket:</b> "Your API only returns 100 rows, data is missing!" Answer: it's paginated, follow <code>next</code> until it is <code>null</code>.</p>
+ <div class="row"><button class="btn alt" data-load="page">Fill: page 1</button></div>
+</section>
+
+<section class="lab" data-lab="5" data-min="10" data-name="5 · Limits" hidden>
+ <span class="time">10 min · console</span>
+ <h2>Rate limits: 429 Too Many Requests</h2>
+ <p>To protect the servers, APIs cap how often you can call them. Tally allows <b>8 calls to /api/events per 10 seconds</b>. Go over and you get <b>429</b> with a <code>retry-after</code> header saying how many seconds to wait.</p>
+ <div class="task"><b>Do this</b><ol>
+  <li>Make sure your key is in the headers.</li>
+  <li>Press <b>Fire 10 calls fast</b> and watch the log.</li>
+  <li>Find <code>retry-after</code> in the response headers. Wait that long, send again: 200.</li>
+ </ol><div class="goal" data-goal="5">Goal: trigger a 429</div></div>
+ <div class="row"><button class="btn" id="burst">Fire 10 calls fast</button></div>
+ <pre id="burstlog" class="mono" hidden></pre>
+ <p><b>What you tell the customer:</b> slow down, send events in batches, and on a 429 wait for <code>retry-after</code> then try again ("back off"). It's not our outage.</p>
+</section>
+
+<section class="lab" data-lab="6" data-min="25" data-name="6 · Real ticket" hidden>
+ <span class="time">25 min · console + writing</span>
+ <h2>A real-looking ticket</h2>
+ <div class="ticket">
+  <div class="from">From: Amira, developer at Brightcart (sample customer) · Priority: High</div>
+  <p>"Since our deploy yesterday, <b>no signup events</b> show up in our dashboard. Nothing changed on our side except a small refactor. Here's what our code sends. Is your API down??"</p>
+<pre>POST https://api.tally.example/api/event
+Authorization: phc_lab_12345
+Content-Type: application/json
+
+{"event": "signup", "distinctId": "cust-8841"}</pre>
+ </div>
+ <div class="task"><b>Do this</b><ol>
+  <li>Check the API is up first: <code>GET /api/health</code>. (It is. So it's not an outage.)</li>
+  <li>Press <b>Load Amira's request</b> and send it, exactly as she sent it.</li>
+  <li>Fix <b>one thing at a time</b> and send again. Note each error. There are three bugs.</li>
+  <li>When you get <b>201</b>, write your reply to Amira in plain words before opening the model answer.</li>
+ </ol><div class="goal" data-goal="6">Goal: 201 for cust-8841 after loading the ticket</div></div>
+ <div class="row"><button class="btn" data-load="ticket">Load Amira's request</button></div>
+ <details><summary>Hint: the three bugs</summary><ol><li>Path is <code>/api/event</code>, should be <code>/api/events</code> → 404.</li><li>Header lacks the word <code>Bearer</code> → 401.</li><li>Field is <code>distinctId</code>, the API wants <code>distinct_id</code> → 400. Their "small refactor" renamed it.</li></ol></details>
+ <details><summary>Model reply</summary>
+<pre style="white-space:pre-wrap">Hi Amira,
+
+Good news: the API is up, and I've found why the events aren't arriving. I reproduced your request and it fails on three small points:
+
+1. The path should be /api/events (plural). /api/event returns 404.
+2. The header needs the word Bearer: Authorization: Bearer <your project key>.
+3. The field must be distinct_id (snake case). Your refactor changed it to distinctId, so the API rejects the event with a 400.
+
+Here is the corrected request, which I tested and got 201 Created:
+
+POST https://api.tally.example/api/events
+Authorization: Bearer <your project key>
+Content-Type: application/json
+{"event": "signup", "distinct_id": "cust-8841"}
+
+Events sent since the deploy were rejected, so they won't appear. If you need them back, re-send them from your logs.
+
+Tip: log the status code of every call, so a 4xx shows up straight away next time.
+
+Best,
+Dany</pre></details>
+ <p><b>Notice the shape:</b> say it's not an outage, name each cause, give the tested fix, say what happened to lost data, prevent it next time. No escalation needed, because every error was a 4xx caused by the request.</p>
+</section>
+
+<section class="lab" data-lab="7" data-min="15" data-name="7 · Your laptop" hidden>
+ <span class="time">15 min · your laptop</span>
+ <h2>Do it for real on your laptop</h2>
+ <p>Open <b>PowerShell</b> on the Dell. These hit real public test APIs. One command at a time; read the answer before the next.</p>
+ <h3>1. A real GET</h3>
+<pre>Invoke-RestMethod -Uri "https://httpbin.org/get"</pre>
+ <p>Expected: an object with your <code>headers</code> and <code>origin</code> (your IP). httpbin just mirrors what you send.</p>
+ <h3>2. Your own GitHub repo, through GitHub's API</h3>
+<pre>Invoke-RestMethod -Uri "https://api.github.com/repos/gomadanyvickdistelpika/vmware-case-agent" | Select-Object name, stargazers_count, updated_at</pre>
+ <p>Expected: the repo name and dates. No key needed for public data, but GitHub allows only about 60 calls an hour without one.</p>
+ <h3>3. A POST with JSON</h3>
+<pre>$body = @{ event = "signup"; distinct_id = "user-42" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "https://httpbin.org/post" -ContentType "application/json" -Body $body</pre>
+ <p>Expected: the <code>json</code> part of the answer shows your event.</p>
+ <h3>4. Auth: fail, then pass</h3>
+<pre>Invoke-RestMethod -Uri "https://httpbin.org/bearer"
+Invoke-RestMethod -Uri "https://httpbin.org/bearer" -Headers @{ Authorization = "Bearer test123" }</pre>
+ <p>Expected: the first throws a <b>401</b> error; the second returns <code>authenticated: True</code>.</p>
+ <h3>5. See a status code on purpose</h3>
+<pre>curl.exe -i https://httpbin.org/status/429</pre>
+ <p>Expected: first line <code>HTTP/1.1 429 TOO MANY REQUESTS</code>. Use <code>curl.exe</code>, not <code>curl</code>, because in Windows PowerShell 5 <code>curl</code> is an alias for something else.</p>
+ <h3>Bonus, if you have a lab vCenter</h3>
+<pre>curl.exe -k -X POST -u "administrator@vsphere.local" https://VCENTER/api/session
+curl.exe -k -H "vmware-api-session-id: TOKEN" https://VCENTER/api/vcenter/vm</pre>
+ <p>The first returns a session token; the second lists VMs. That's what PowerCLI's <code>Connect-VIServer</code> and <code>Get-VM</code> do under the hood (vSphere 7.0 U2 and later use <code>/api</code>). This is your strongest interview line: "I've used the vSphere REST API."</p>
+ <div class="row"><button class="btn" data-done="7">Done all five, mark complete</button></div>
+</section>
+
+</div>
+
+<aside class="console" aria-label="API console">
+ <div class="reqline">
+  <select id="m" aria-label="Method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+  <input id="u" aria-label="URL" value="/api/health" spellcheck="false">
+  <button class="send" id="send">Send</button>
+ </div>
+ <label for="h">Headers (one per line, Name: value)</label>
+ <textarea id="h" spellcheck="false"></textarea>
+ <label for="b">Body (JSON, for POST)</label>
+ <textarea id="b" spellcheck="false"></textarea>
+ <div class="res" aria-live="polite">
+  <div class="status" id="st">Ready. Press Send.</div>
+  <div class="hdrs mono" id="rh">Base URL: https://api.tally.example (simulated)</div>
+  <div class="explain" id="ex">Each answer gets a plain-English note here.</div>
+  <div class="tabs" role="tablist">
+   <button role="tab" aria-selected="true" data-t="body">Response body</button>
+   <button role="tab" aria-selected="false" data-t="curl">curl</button>
+   <button role="tab" aria-selected="false" data-t="ps">PowerShell</button>
+  </div>
+  <pre id="out">{}</pre>
+ </div>
+</aside>
+</div></main>
+
+<section class="band" style="background:var(--soft)"><div class="wrap cols">
+ <div>
+  <h2>Status codes you must know</h2>
+  <div class="scroll"><table>
+   <tr><th>Code</th><th>Means</th><th>Usually whose fault</th></tr>
+   <tr><td>200 / 201</td><td>OK / created</td><td>Nobody's</td></tr>
+   <tr><td>204</td><td>OK, nothing to send back</td><td>Nobody's</td></tr>
+   <tr><td>400</td><td>Bad request (JSON or field)</td><td>Customer's request</td></tr>
+   <tr><td>401</td><td>Who are you? Key missing</td><td>Customer's key</td></tr>
+   <tr><td>403</td><td>Not allowed</td><td>Key or permissions</td></tr>
+   <tr><td>404</td><td>No such path or item</td><td>Customer's URL or ID</td></tr>
+   <tr><td>415</td><td>Wrong Content-Type</td><td>Customer's headers</td></tr>
+   <tr><td>429</td><td>Too many requests</td><td>Customer's volume</td></tr>
+   <tr><td>500 / 502 / 503</td><td>Server broke or is down</td><td>Ours: escalate</td></tr>
+  </table></div>
+  <p style="margin-top:12px">Rule of thumb: <b>4xx = fix the request with the customer. 5xx = escalate</b> with the request ID, time and exact request.</p>
+ </div>
+ <div>
+  <h2>Quick check</h2>
+  <div id="quiz"></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+ <div>
+  <h2>What to say in the interview</h2>
+  <p>PostHog's technical interview is support scenarios you talk through, no live coding. Use this loop out loud:</p>
+  <ol><li>Check status and health first: is it us?</li><li>Reproduce the exact request.</li><li>Read the status code and error body.</li><li>4xx: fix with the customer. 5xx: escalate with the request ID.</li><li>Reply with a tested fix and a way to prevent it.</li></ol>
+  <p>Honest line for the gap: "My API work so far is the vSphere REST API through PowerCLI and curl, plus labs like this. The triage loop is the same one I ran on 1,020 VMware cases."</p>
+ </div>
+ <div>
+  <h2>Next, after these 2 hours</h2>
+  <ul>
+   <li>Install <b>Postman</b> (free) and redo Lab 7 with it. Most support teams use it.</li>
+   <li>Read PostHog's API docs and send one event to a free PostHog project.</li>
+   <li>SQL is the other gap in this job description. A similar 2-hour SQL lab is the natural follow-up.</li>
+  </ul>
+ </div>
+</div></section>
+<footer class="band foot"><div class="wrap">Tally, its key and Amira are invented for practice. The console is a simulation inside this page; Lab 7 uses real public APIs (httpbin.org, api.github.com).</div></footer>
+
+<script>
+{
+const KEY='phc_lab_12345',BASE='https://api.tally.example';
+const $=s=>document.querySelector(s);
+const names=['','user-42','user-77','cust-1203','user-9','cust-5521'];
+const kinds=['pageview','signup','pageview','purchase','pageview','signup','button_click','pageview','signup','purchase','pageview','logout'];
+let db=kinds.map((e,i)=>({id:'evt_'+String(i+1).padStart(3,'0'),event:e,distinct_id:names[1+i%5],timestamp:'2026-12-0'+(1+i%3)+'T1'+(i%10)+':0'+(i%6)+':00Z',properties:e==='purchase'?{amount_eur:29+i}:{}}));
+let nextId=13,hits=[],seen={},ticket=false,done=new Set(),cur=0,last=null,tab='body';
+try{JSON.parse(localStorage.getItem('apilab')||'[]').forEach(x=>done.add(x))}catch(e){}
+const TXT={200:'OK',201:'Created',204:'No Content',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',415:'Unsupported Media Type',429:'Too Many Requests'};
+const rid=()=>'req_'+Math.random().toString(36).slice(2,10);
+const R=(s,b,x={})=>({status:s,headers:{'content-type':'application/json','x-request-id':rid(),...x},body:b});
+function api(m,url,H,raw){
+ let u;try{u=new URL(url.trim(),BASE)}catch(e){return R(400,{error:'bad_url',detail:'That URL could not be read.'})}
+ if(u.origin!==BASE)return R(404,{error:'unknown_host',detail:'This console only talks to '+BASE});
+ const p=u.pathname.replace(/\/$/,''),q=u.searchParams;
+ if(p==='/api/health')return m==='GET'?R(200,{status:'ok',version:'2026.12'}):R(405,{error:'method_not_allowed',allowed:['GET']},{allow:'GET'});
+ if(!/^\/api\/events(\/[\w-]+)?$/.test(p))return R(404,{error:'not_found',detail:'No endpoint at '+p+'. Known endpoints: /api/health, /api/events, /api/events/{id}'});
+ const a=H.authorization;
+ if(!a)return R(401,{error:'missing_auth',detail:'Add the header Authorization: Bearer <project key>'});
+ if(!/^Bearer\s+\S+/i.test(a))return R(401,{error:'bad_auth_format',detail:'Expected: Authorization: Bearer <project key>'});
+ if(a.replace(/^Bearer\s+/i,'').trim()!==KEY)return R(403,{error:'invalid_key',detail:'This key does not belong to any project.'});
+ const now=Date.now();hits=hits.filter(t=>now-t<10000);
+ if(hits.length>=8){const wait=Math.ceil((10000-(now-hits[0]))/1000);return R(429,{error:'rate_limited',detail:'Max 8 requests per 10 seconds. Wait and retry.'},{'retry-after':String(wait),'x-ratelimit-limit':'8','x-ratelimit-remaining':'0'})}
+ hits.push(now);const rem={'x-ratelimit-limit':'8','x-ratelimit-remaining':String(8-hits.length)};
+ const one=p.match(/^\/api\/events\/([\w-]+)$/);
+ if(one){const i=db.findIndex(e=>e.id===one[1]);
+  if(m==='GET')return i<0?R(404,{error:'not_found',detail:'No event with id '+one[1]},rem):R(200,db[i],rem);
+  if(m==='DELETE'){if(i<0)return R(404,{error:'not_found',detail:'No event with id '+one[1]},rem);db.splice(i,1);return R(204,null,rem)}
+  return R(405,{error:'method_not_allowed',allowed:['GET','DELETE']},{allow:'GET, DELETE',...rem})}
+ if(m==='GET'){
+  const lim=q.has('limit')?Number(q.get('limit')):5,off=q.has('offset')?Number(q.get('offset')):0;
+  if(!Number.isInteger(lim)||lim<1||lim>100)return R(400,{error:'validation',field:'limit',detail:'limit must be a whole number from 1 to 100'},rem);
+  if(!Number.isInteger(off)||off<0)return R(400,{error:'validation',field:'offset',detail:'offset must be 0 or more'},rem);
+  let list=[...db].reverse();
+  if(q.get('event'))list=list.filter(e=>e.event===q.get('event'));
+  if(q.get('distinct_id'))list=list.filter(e=>e.distinct_id===q.get('distinct_id'));
+  let next=null;if(off+lim<list.length){const n=new URLSearchParams(q);n.set('limit',lim);n.set('offset',off+lim);next='/api/events?'+n}
+  return R(200,{count:list.length,next,results:list.slice(off,off+lim)},rem)}
+ if(m==='POST'){
+  if(!(H['content-type']||'').includes('application/json'))return R(415,{error:'unsupported_media_type',detail:'Send the header Content-Type: application/json'},rem);
+  let j;try{j=JSON.parse(raw)}catch(e){return R(400,{error:'invalid_json',detail:'Body is not valid JSON: '+e.message},rem)}
+  for(const f of['event','distinct_id'])if(!j||typeof j[f]!=='string'||!j[f])return R(400,{error:'validation',field:f,detail:'Missing required field '+f},rem);
+  const ev={id:'evt_'+String(nextId++).padStart(3,'0'),event:j.event,distinct_id:j.distinct_id,timestamp:new Date().toISOString().slice(0,19)+'Z',properties:j.properties||{}};
+  db.push(ev);return R(201,{status:'accepted',id:ev.id},rem)}
+ return R(405,{error:'method_not_allowed',allowed:['GET','POST']},{allow:'GET, POST',...rem});
+}
+const NOTE={200:'Success. The server did what you asked.',201:'Created. Your data was stored.',204:'Success, and there is nothing to send back.',400:'Your request is wrong. Read "detail": it names the problem.',401:'The API does not know who you are. Check the Authorization header.',403:'The API knows the key, and refuses it. Wrong key or not allowed.',404:'Nothing at that address. Check the path or the ID for typos.',405:'That method is not allowed here. See the "allow" header.',415:'The server does not know what format you sent. Add Content-Type: application/json.',429:'Too many calls. Wait the seconds in "retry-after", then retry.'};
+function parseH(t){const H={};t.split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)H[l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim()});return H}
+function req(){return{m:$('#m').value,u:$('#u').value,h:$('#h').value,b:$('#b').value}}
+function q1(s){return s.replace(/'/g,"''")}
+function code(){const r=req(),full=r.u.startsWith('http')?r.u:BASE+r.u,H=parseH(r.h),send=r.m==='POST'||r.m==='PUT';
+ if(tab==='curl'){let s='curl -i -X '+r.m+' "'+full+'"';for(const k in H)s+=' \\\n  -H "'+k+': '+H[k]+'"';if(send&&r.b.trim())s+=" \\\n  -d '"+r.b.trim().replace(/\n\s*/g,' ')+"'";return s+'\n\n# On Windows use curl.exe. This host is simulated, so try it with httpbin.org (Lab 7).'}
+ const hs=Object.keys(H).filter(k=>k!=='content-type').map(k=>'"'+k+'"="'+H[k]+'"');
+ let s='Invoke-RestMethod -Method '+r.m+' -Uri "'+full+'"';if(hs.length)s+=' `\n  -Headers @{'+hs.join('; ')+'}';if(H['content-type'])s+=' `\n  -ContentType "'+H['content-type']+'"';if(send&&r.b.trim())s+=" `\n  -Body '"+q1(r.b.trim().replace(/\n\s*/g,' '))+"'";return s}
+function paint(){const o=$('#out');if(tab==='body')o.textContent=last?(last.body===null?'(empty body)':JSON.stringify(last.body,null,2)):'{}';else o.textContent=code()}
+function show(r){last=r;const st=$('#st');st.textContent=r.status+' '+TXT[r.status];st.className='status s'+String(r.status)[0];
+ $('#rh').textContent=Object.entries(r.headers).map(([k,v])=>k+': '+v).join('\n');$('#rh').style.whiteSpace='pre-wrap';
+ $('#ex').textContent=NOTE[r.status]||'';tab='body';tabs();paint()}
+function check(r,x){const p=new URL(x.u.trim(),BASE),path=p.pathname.replace(/\/$/,'');
+ seen[r.status]=1;
+ if(r.status===200&&path==='/api/health')win(1);
+ if(r.status===200&&path==='/api/events'&&x.m==='GET'&&seen[401])win(2);
+ if(x.m==='POST'&&(r.status===400||r.status===415))seen.post4=1;
+ if(r.status===201&&seen.post4)win(3);
+ if(r.status===200&&path==='/api/events'&&p.searchParams.has('limit')&&(Number(p.searchParams.get('offset'))>0||p.searchParams.has('event')))win(4);
+ if(r.status===429)win(5);
+ if(r.status===201&&ticket&&/cust-8841/.test(x.b))win(6)}
+function fire(){const x=req();let r;try{r=api(x.m,x.u,parseH(x.h),x.b)}catch(e){r=R(400,{error:'bad_request',detail:String(e.message)})}
+ try{check(r,x)}catch(e){}return r}
+function win(n){if(done.has(n))return;done.add(n);save();render()}
+function save(){try{localStorage.setItem('apilab',JSON.stringify([...done]))}catch(e){}}
+const labs=[...document.querySelectorAll('.lab')];
+function render(){
+ $('#chips').innerHTML=labs.map((l,i)=>`<button class="chip${done.has(i)?' done':''}" data-go="${i}" aria-current="${i===cur}">${l.dataset.name} · ${l.dataset.min}m</button>`).join('');
+ labs.forEach((l,i)=>l.hidden=i!==cur);
+ document.querySelectorAll('[data-goal]').forEach(g=>{const n=+g.dataset.goal,m=done.has(n);g.classList.toggle('met',m);g.textContent=g.textContent.replace(/^(✓ Done · )?/,m?'✓ Done · ':'')});
+ const left=labs.reduce((s,l,i)=>s+(done.has(i)?0:+l.dataset.min),0);
+ $('#pct').textContent=done.size+'/8';$('#pbar').style.width=(done.size/8*100)+'%';
+ $('#ptime').textContent=left?'About '+left+' minutes left':'All labs done. Well played.'}
+const P={health:['GET','/api/health','',''],noauth:['GET','/api/events','',''],auth:['GET','/api/events','Authorization: Bearer '+KEY,''],
+ post:['POST','/api/events','Authorization: Bearer '+KEY+'\nContent-Type: application/json','{\n  "event": "signup",\n  "distinct_id": "user-42",\n  "properties": {"plan": "free"}\n}'],
+ page:['GET','/api/events?limit=5','Authorization: Bearer '+KEY,''],
+ ticket:['POST','https://api.tally.example/api/event','Authorization: '+KEY+'\nContent-Type: application/json','{"event": "signup", "distinctId": "cust-8841"}']};
+function load(k){const v=P[k];$('#m').value=v[0];$('#u').value=v[1];$('#h').value=v[2];$('#b').value=v[3];if(k==='ticket')ticket=true;paint()}
+function tabs(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab))}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){cur=+t.dataset.go;render();if(innerWidth<900)labs[cur].scrollIntoView({block:'start'})}
+ if(t.dataset.done){win(+t.dataset.done);if(cur<7){cur++;render()}}
+ if(t.dataset.load)load(t.dataset.load);
+ if(t.dataset.t){tab=t.dataset.t;tabs();paint()}});
+$('#send').onclick=()=>show(fire());
+$('#u').addEventListener('keydown',e=>{if(e.key==='Enter')show(fire())});
+['#m','#u','#h','#b'].forEach(s=>$(s).addEventListener('input',()=>{if(tab!=='body')paint()}));
+$('#burst').onclick=()=>{const keep=req();if(!/^Bearer /i.test(parseH(keep.h).authorization||''))load('auth');else if(!/\/api\/events/.test(keep.u))$('#u').value='/api/events';$('#m').value='GET';
+ const lines=[];let r;for(let i=1;i<=10;i++){r=fire();lines.push('call '+String(i).padStart(2)+' → '+r.status+' '+TXT[r.status]+(r.headers['retry-after']?'  (retry-after: '+r.headers['retry-after']+'s)':''))}
+ const lg=$('#burstlog');lg.hidden=false;lg.textContent=lines.join('\n');show(r)};
+const QZ=[
+ ['A customer gets 401 on every call. What do you check first?',['Our servers','Their Authorization header and key','Their JSON body'],1,'401 means the API does not know who they are: the key is missing or badly written.'],
+ ['Which code means "escalate to engineering"?',['404','429','503'],2,'5xx codes are server-side. Escalate with request ID, time and the exact request.'],
+ ['"Your API only gives me 100 rows." Most likely?',['Data loss','Pagination: follow next','Rate limit'],1,'Lists come in pages. Keep calling the next URL until it is null.'],
+ ['A POST returns 415. The fix is…',['Add Content-Type: application/json','Use GET','Wait and retry'],0,'415 means the server does not know the body format you sent.'],
+ ['On 429, the customer should…',['Retry immediately in a loop','Wait the retry-after seconds, then retry','Make a new key'],1,'Retrying in a loop makes it worse. Back off for the time the header gives.'],
+ ['What goes in every escalation?',['Customer\'s password','Request ID, timestamp, exact request and response','A screenshot only'],1,'The request ID lets engineers find the exact call in their logs. Never ask for passwords.']];
+$('#quiz').innerHTML=QZ.map((x,i)=>`<div class="q" data-q="${i}"><b>${i+1}. ${x[0]}</b>${x[1].map((o,j)=>`<button data-a="${j}">${o}</button>`).join('')}<div class="why" hidden>${x[3]}</div></div>`).join('');
+$('#quiz').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const q=b.closest('.q'),x=QZ[+q.dataset.q];
+ q.querySelectorAll('[data-a]').forEach(o=>{o.classList.remove('right','wrong');if(+o.dataset.a===x[2])o.classList.add('right')});
+ if(+b.dataset.a!==x[2])b.classList.add('wrong');q.querySelector('.why').hidden=false});
+render();
+}
+</script>
+</body>
+</html>
